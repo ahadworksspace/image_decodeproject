@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Image Code — Secret Image Encoder &amp; Decoder</title>
+<meta name="description" content="Turn any image into a secret Base64 code, send the code to anyone, and decode it back into the image. Everything runs in your browser.">
+<style>
+  :root{
+    --bg:#070b09; --panel:#0d1512; --panel2:#101c17; --line:#1e3329;
+    --text:#e8f5ee; --muted:#93b3a2; --accent:#2ee66b; --accent2:#19c2ff;
+    --danger:#ff5d5d; --warn:#ffb84d; --radius:16px;
+    --mono:ui-monospace,"Cascadia Code",Consolas,"Courier New",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    background:
+      radial-gradient(900px 480px at 15% -10%,rgba(46,230,107,.14),transparent 60%),
+      radial-gradient(800px 460px at 95% 0%,rgba(25,194,255,.10),transparent 60%),
+      var(--bg);
+    color:var(--text);min-height:100vh;padding:22px 16px 48px;
+  }
+  .wrap{max-width:980px;margin:0 auto}
+  header{text-align:center;padding:18px 0 8px}
+  .badge{display:inline-block;font-family:var(--mono);font-size:12px;letter-spacing:2px;
+    color:var(--accent);border:1px solid var(--line);border-radius:999px;
+    padding:5px 14px;background:rgba(46,230,107,.06)}
+  h1{font-size:clamp(34px,6vw,54px);letter-spacing:1px;margin:14px 0 6px}
+  h1 .g{color:var(--accent)} h1 .b{color:var(--accent2)}
+  .sub{color:var(--muted);max-width:640px;margin:0 auto;line-height:1.55;font-size:16px}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:26px 0}
+  .step{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+  .step .n{font-family:var(--mono);color:var(--accent);font-size:13px;letter-spacing:2px}
+  .step h3{font-size:16px;margin:6px 0 4px}
+  .step p{color:var(--muted);font-size:14px;line-height:1.5}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+  .tab{cursor:pointer;text-align:left;background:var(--panel);color:var(--text);
+    border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;
+    font:inherit;transition:border-color .15s,background .15s}
+  .tab .n{font-family:var(--mono);font-size:12px;letter-spacing:2px;color:var(--muted)}
+  .tab h2{font-size:20px;margin:4px 0 2px}
+  .tab p{color:var(--muted);font-size:13.5px}
+  .tab.active{border-color:var(--accent);background:var(--panel2);
+    box-shadow:0 0 0 1px var(--accent),0 10px 30px rgba(46,230,107,.08)}
+  .tab.active .n{color:var(--accent)}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .hidden{display:none!important}
+  .drop{border:2px dashed #2c4a3a;border-radius:var(--radius);padding:38px 18px;
+    text-align:center;cursor:pointer;transition:border-color .15s,background .15s;background:rgba(46,230,107,.02)}
+  .drop:hover,.drop.over{border-color:var(--accent);background:rgba(46,230,107,.07)}
+  .drop .icon{font-size:40px;line-height:1}
+  .drop h3{margin:10px 0 4px;font-size:18px}
+  .drop p{color:var(--muted);font-size:14px;line-height:1.55}
+  .drop kbd{font-family:var(--mono);background:#16241d;border:1px solid var(--line);
+    border-bottom-width:2px;border-radius:5px;padding:1px 6px;font-size:12px}
+  .preview{margin-top:16px;text-align:center}
+  .preview img{max-width:100%;max-height:380px;border-radius:12px;border:1px solid var(--line);
+    background:repeating-conic-gradient(#142019 0% 25%,#0d1512 0% 50%) 0 0/22px 22px}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+  .chip{font-family:var(--mono);font-size:12.5px;color:var(--muted);
+    border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:#0a120e}
+  .chip b{color:var(--text);font-weight:600}
+  label.lbl{display:block;font-family:var(--mono);font-size:12px;letter-spacing:2px;
+    color:var(--muted);margin:20px 0 8px}
+  textarea{width:100%;min-height:150px;resize:vertical;background:#08100c;color:#b9ffd2;
+    border:1px solid var(--line);border-radius:12px;padding:14px;
+    font-family:var(--mono);font-size:13px;line-height:1.55;word-break:break-all}
+  textarea:focus{outline:none;border-color:var(--accent)}
+  textarea::placeholder{color:#56705f;word-break:normal}
+  .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+  button.btn{cursor:pointer;font:inherit;font-weight:600;font-size:15px;border-radius:11px;
+    padding:12px 20px;border:1px solid var(--line);background:#16241d;color:var(--text);
+    transition:transform .08s,background .15s,border-color .15s}
+  button.btn:hover{border-color:var(--accent)}
+  button.btn:active{transform:scale(.98)}
+  button.btn.primary{background:var(--accent);border-color:var(--accent);color:#04150a}
+  button.btn.primary:hover{background:#4bf07f}
+  button.btn.blue{background:var(--accent2);border-color:var(--accent2);color:#02141c}
+  button.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .toggle{display:flex;align-items:flex-start;gap:12px;margin-top:18px;cursor:pointer;
+    background:#0a120e;border:1px solid var(--line);border-radius:12px;padding:14px}
+  .toggle input{width:20px;height:20px;accent-color:var(--accent);margin-top:1px;flex:none;cursor:pointer}
+  .toggle b{display:block;font-size:15px}
+  .toggle span{color:var(--muted);font-size:13.5px;line-height:1.5}
+  .msg{margin-top:14px;border-radius:12px;padding:13px 16px;font-size:14.5px;line-height:1.55;display:none}
+  .msg.ok{display:block;background:rgba(46,230,107,.10);border:1px solid rgba(46,230,107,.45)}
+  .msg.err{display:block;background:rgba(255,93,93,.10);border:1px solid rgba(255,93,93,.5)}
+  .msg.warn{display:block;background:rgba(255,184,77,.10);border:1px solid rgba(255,184,77,.5)}
+  .count{font-family:var(--mono);font-size:12.5px;color:var(--muted);margin-top:8px;text-align:right}
+  footer{text-align:center;color:var(--muted);font-size:13.5px;line-height:1.7;margin-top:28px}
+  footer .lock{color:var(--accent)}
+  @media(max-width:640px){
+    .steps{grid-template-columns:1fr}
+    .tabs{grid-template-columns:1fr}
+    .panel{padding:16px}
+    button.btn{flex:1 1 auto}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <span class="badge">SPY TOOL &middot; BASE64</span>
+    <h1>IMAGE <span class="g">CODE</span> <span class="b">/</span> DECODE</h1>
+    <p class="sub">Turn any image into a secret text code. Send the code to anyone, anywhere.
+      They paste it here and the image comes back.</p>
+  </header>
+
+  <section class="steps">
+    <div class="step"><div class="n">STEP 01</div><h3>Pick an image</h3>
+      <p>Choose, drop or paste any image and it becomes a long secret code.</p></div>
+    <div class="step"><div class="n">STEP 02</div><h3>Send the code</h3>
+      <p>Copy the code and send it by chat, email or any message app.</p></div>
+    <div class="step"><div class="n">STEP 03</div><h3>Decode it back</h3>
+      <p>The receiver opens this page, pastes the code, and gets the image.</p></div>
+  </section>
+
+  <nav class="tabs">
+    <button class="tab active" id="tabEncode" type="button">
+      <div class="n">MODULE 01</div><h2>Image &rarr; Code</h2>
+      <p>Give an image, get its secret code</p>
+    </button>
+    <button class="tab" id="tabDecode" type="button">
+      <div class="n">MODULE 02</div><h2>Code &rarr; Image</h2>
+      <p>Give a code, get the image back</p>
+    </button>
+  </nav>
+
+  <!-- ============ MODULE 1 : ENCODE ============ -->
+  <section class="panel" id="panelEncode">
+    <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="Choose an image">
+      <div class="icon">&#128444;&#65039;</div>
+      <h3>Drop your image here, or click to choose</h3>
+      <p>You can also paste an image anywhere on this page with <kbd>Ctrl</kbd> + <kbd>V</kbd><br>
+      PNG, JPG, GIF, WebP, BMP and SVG are supported</p>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" class="hidden">
+
+    <div class="preview hidden" id="encodePreviewBox">
+      <img id="encodePreview" alt="Your selected image">
+      <div class="meta" id="encodeMeta"></div>
+    </div>
+
+    <label class="toggle" for="compressToggle">
+      <input type="checkbox" id="compressToggle">
+      <span><b>Make the code shorter</b>
+      <span>Resizes the image to max 1280px and compresses it, so the code is much
+      easier to send. Turn this off to keep the image 100% original.</span></span>
+    </label>
+
+    <label class="lbl" for="codeOutput">YOUR SECRET CODE</label>
+    <textarea id="codeOutput" readonly placeholder="Your secret code will appear here after you pick an image..."></textarea>
+    <div class="count" id="codeCount"></div>
+
+    <div class="row">
+      <button class="btn primary" id="copyCodeBtn" type="button" disabled>Copy Code</button>
+      <button class="btn" id="downloadCodeBtn" type="button" disabled>Download Code (.txt)</button>
+      <button class="btn blue" id="testDecodeBtn" type="button" disabled>Test in Decoder &rarr;</button>
+      <button class="btn" id="clearEncodeBtn" type="button">Clear</button>
+    </div>
+    <div class="msg" id="encodeMsg"></div>
+  </section>
+
+  <!-- ============ MODULE 2 : DECODE ============ -->
+  <section class="panel hidden" id="panelDecode">
+    <label class="lbl" for="codeInput" style="margin-top:0">PASTE THE SECRET CODE</label>
+    <textarea id="codeInput" placeholder="Paste the secret code here... it can be the full code starting with data:image, or plain Base64 text."></textarea>
+    <div class="count" id="inputCount"></div>
+
+    <div class="row">
+      <button class="btn primary" id="decodeBtn" type="button">Decode Image</button>
+      <button class="btn" id="pasteBtn" type="button">Paste from Clipboard</button>
+      <button class="btn" id="uploadCodeBtn" type="button">Upload Code (.txt)</button>
+      <button class="btn" id="clearDecodeBtn" type="button">Clear</button>
+    </div>
+    <input type="file" id="codeFileInput" accept=".txt,text/plain" class="hidden">
+
+    <div class="preview hidden" id="decodePreviewBox">
+      <img id="decodePreview" alt="Decoded image">
+      <div class="meta" id="decodeMeta"></div>
+      <div class="row" style="justify-content:center">
+        <button class="btn primary" id="downloadImageBtn" type="button">Download Image</button>
+        <button class="btn" id="openImageBtn" type="button">Open Full Size</button>
+      </div>
+    </div>
+    <div class="msg" id="decodeMsg"></div>
+  </section>
+
+  <footer>
+    <span class="lock">&#128274;</span> Private by design: encoding and decoding happen
+    100% inside your browser. No image or code is uploaded to any server.<br>
+    Honest note: Base64 hides an image as text, it is not password encryption.
+    Anyone who has the code and this page can decode it, so share codes only with people you trust.
+  </footer>
+</div>
+
+<script>
+"use strict";
+
+/* ---------- Pure helpers (also unit-tested outside the browser) ---------- */
+
+var MIME_EXT = {
+  "image/png":"png","image/jpeg":"jpg","image/gif":"gif","image/webp":"webp",
+  "image/bmp":"bmp","image/svg+xml":"svg","image/x-icon":"ico","image/avif":"avif"
+};
+
+function formatBytes(bytes){
+  if (!isFinite(bytes) || bytes < 0) return "0 B";
+  if (bytes < 1024) return bytes + " B";
+  if (bytes < 1024*1024) return (bytes/1024).toFixed(1) + " KB";
+  return (bytes/(1024*1024)).toFixed(2) + " MB";
+}
+
+/* Guess the image type from the first Base64 characters (magic bytes). */
+function detectMime(base64){
+  if (base64.indexOf("iVBORw0KGgo") === 0) return "image/png";
+  if (base64.indexOf("/9j/") === 0) return "image/jpeg";
+  if (base64.indexOf("R0lGOD") === 0) return "image/gif";
+  if (base64.indexOf("UklGR") === 0) return "image/webp";
+  if (base64.indexOf("Qk") === 0) return "image/bmp";
+  if (base64.indexOf("PHN2") === 0 || base64.indexOf("PD94") === 0) return "image/svg+xml";
+  if (base64.indexOf("AAABAA") === 0) return "image/x-icon";
+  return null;
+}
+
+/*
+ * Turn whatever the user pasted into a clean data URL.
+ * Accepts: full data URL, plain Base64, URL-safe Base64, missing padding,
+ * extra spaces / line breaks / surrounding quotes.
+ * Returns { dataUrl, mime, base64 } or throws an Error with a clear message.
+ */
+function normalizeCode(raw){
+  if (typeof raw !== "string" || !raw.trim()){
+    throw new Error("Please paste a code first.");
+  }
+  var text = raw.trim().replace(/^["']|["']$/g, "").trim();
+  var mime = null;
+  var match = text.match(/^data:([^;,]+)?(;base64)?,([\s\S]*)$/i);
+  var base64;
+  if (match){
+    mime = (match[1] || "").toLowerCase() || null;
+    base64 = match[3];
+    if (!match[2]){
+      /* data URL without ;base64 (e.g. a raw SVG) - re-encode it */
+      var decoded = decodeURIComponent(base64);
+      base64 = btoa(unescape(encodeURIComponent(decoded)));
+      if (!mime) mime = "image/svg+xml";
+    }
+  } else {
+    base64 = text;
+  }
+  base64 = base64.replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(base64) || base64.length < 8){
+    throw new Error("This does not look like a valid image code. Check that you copied the full code.");
+  }
+  while (base64.length % 4 !== 0) base64 += "=";
+  if (!mime) mime = detectMime(base64);
+  if (!mime || mime.indexOf("image/") !== 0){
+    throw new Error("This code is not an image code. Only codes made from images can be decoded here.");
+  }
+  /* Prove the Base64 is real by decoding a slice of it. */
+  try { atob(base64.slice(0, 4096).replace(/=+$/, "")); }
+  catch (e){
+    throw new Error("This code is damaged or incomplete. Ask the sender to copy and send the full code again.");
+  }
+  return { dataUrl: "data:" + mime + ";base64," + base64, mime: mime, base64: base64 };
+}
+
+function base64ByteSize(base64){
+  var padding = (base64.match(/=+$/) || [""])[0].length;
+  return Math.floor(base64.length * 3 / 4) - padding;
+}
+
+if (typeof module !== "undefined" && module.exports){
+  module.exports = { normalizeCode: normalizeCode, detectMime: detectMime,
+                     formatBytes: formatBytes, base64ByteSize: base64ByteSize };
+}
+
+/* ---------- Browser app ---------- */
+if (typeof document !== "undefined"){
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var currentFile = null;      // original File chosen by the user
+  var currentDataUrl = "";     // original image as data URL
+  var decoded = null;          // { dataUrl, mime, base64 }
+
+  function showMsg(el, type, text){
+    el.className = "msg " + type;
+    el.textContent = text;
+  }
+  function hideMsg(el){ el.className = "msg"; el.textContent = ""; }
+  function chip(label, value){ return '<span class="chip">' + label + " <b>" + value + "</b></span>"; }
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  /* ----- Tabs ----- */
+  function switchTab(which){
+    var enc = which === "encode";
+    $("tabEncode").classList.toggle("active", enc);
+    $("tabDecode").classList.toggle("active", !enc);
+    $("panelEncode").classList.toggle("hidden", !enc);
+    $("panelDecode").classList.toggle("hidden", enc);
+  }
+  $("tabEncode").addEventListener("click", function(){ switchTab("encode"); });
+  $("tabDecode").addEventListener("click", function(){ switchTab("decode"); });
+
+  /* ----- Module 1: Encode ----- */
+  var drop = $("dropZone");
+  drop.addEventListener("click", function(){ $("fileInput").click(); });
+  drop.addEventListener("keydown", function(e){
+    if (e.key === "Enter" || e.key === " "){ e.preventDefault(); $("fileInput").click(); }
+  });
+  ["dragenter","dragover"].forEach(function(ev){
+    drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add("over"); });
+  });
+  ["dragleave","drop"].forEach(function(ev){
+    drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove("over"); });
+  });
+  drop.addEventListener("drop", function(e){
+    var f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) handleImageFile(f);
+  });
+  $("fileInput").addEventListener("change", function(e){
+    if (e.target.files[0]) handleImageFile(e.target.files[0]);
+    e.target.value = "";
+  });
+  document.addEventListener("paste", function(e){
+    if ($("panelEncode").classList.contains("hidden")) return;
+    var items = (e.clipboardData || {}).items || [];
+    for (var i = 0; i < items.length; i++){
+      if (items[i].type.indexOf("image/") === 0){
+        var f = items[i].getAsFile();
+        if (f){ handleImageFile(f); }
+        return;
+      }
+    }
+  });
+
+  function handleImageFile(file){
+    hideMsg($("encodeMsg"));
+    if (file.type.indexOf("image/") !== 0){
+      showMsg($("encodeMsg"), "err", "That file is not an image. Please choose a PNG, JPG, GIF, WebP, BMP or SVG image.");
+      return;
+    }
+    currentFile = file;
+    var reader = new FileReader();
+    reader.onload = function(){
+      currentDataUrl = reader.result;
+      $("encodePreview").src = currentDataUrl;
+      $("encodePreviewBox").classList.remove("hidden");
+      buildCode();
+    };
+    reader.onerror = function(){
+      showMsg($("encodeMsg"), "err", "Could not read that image. Please try another file.");
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function setCode(code, note){
+    $("codeOutput").value = code;
+    $("codeCount").textContent = code
+      ? code.length.toLocaleString() + " characters  ·  about " + formatBytes(code.length)
+      : "";
+    var has = !!code;
+    $("copyCodeBtn").disabled = !has;
+    $("downloadCodeBtn").disabled = !has;
+    $("testDecodeBtn").disabled = !has;
+    if (has && code.length > 500000){
+      showMsg($("encodeMsg"), "warn",
+        "This code is very long (" + code.length.toLocaleString() + " characters). " +
+        "Some chat apps may cut it off. Safer options: turn on \"Make the code shorter\", " +
+        "or download the code as a .txt file and send that file.");
+    } else if (has && note){
+      showMsg($("encodeMsg"), "ok", note);
+    }
+  }
+
+  function buildCode(){
+    if (!currentDataUrl) return;
+    hideMsg($("encodeMsg"));
+    var img = new Image();
+    img.onload = function(){
+      var meta = chip("File", escapeHtml(currentFile ? currentFile.name : "pasted-image")) +
+                 chip("Type", escapeHtml(currentFile ? (currentFile.type || "image") : "image")) +
+                 chip("Size", formatBytes(currentFile ? currentFile.size : base64ByteSize(currentDataUrl.split(",")[1] || ""))) +
+                 chip("Dimensions", img.naturalWidth + " × " + img.naturalHeight);
+      $("encodeMeta").innerHTML = meta;
+
+      if (!$("compressToggle").checked){
+        setCode(currentDataUrl, "Done. Your image is now a secret code. Copy it and send it to anyone.");
+        return;
+      }
+      /* Shorter code: resize to max 1280px, compress to WebP (JPEG fallback). */
+      var scale = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+      var canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      var ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      var out = canvas.toDataURL("image/webp", 0.85);
+      if (out.indexOf("data:image/webp") !== 0) out = canvas.toDataURL("image/jpeg", 0.85);
+      var saved = currentDataUrl.length
+        ? Math.max(0, Math.round((1 - out.length / currentDataUrl.length) * 100)) : 0;
+      setCode(out, "Done. Shorter code ready" + (saved ? " (" + saved + "% smaller than the original)" : "") +
+        ". Copy it and send it to anyone.");
+    };
+    img.onerror = function(){
+      showMsg($("encodeMsg"), "err", "That image could not be opened. Please try another image.");
+    };
+    img.src = currentDataUrl;
+  }
+  $("compressToggle").addEventListener("change", buildCode);
+
+  function copyText(text, okMsg, msgEl){
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      var done = false;
+      try { done = document.execCommand("copy"); } catch (e) { done = false; }
+      document.body.removeChild(ta);
+      if (done) showMsg(msgEl, "ok", okMsg);
+      else showMsg(msgEl, "warn", "Automatic copy was blocked by the browser. Please select the code and copy it manually.");
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){
+        showMsg(msgEl, "ok", okMsg);
+      }, fallback);
+    } else fallback();
+  }
+
+  $("copyCodeBtn").addEventListener("click", function(){
+    copyText($("codeOutput").value,
+      "Code copied. Now paste and send it to anyone, anywhere.", $("encodeMsg"));
+  });
+
+  function downloadBlob(blob, filename){
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+  }
+
+  $("downloadCodeBtn").addEventListener("click", function(){
+    downloadBlob(new Blob([$("codeOutput").value], {type:"text/plain"}), "secret-image-code.txt");
+    showMsg($("encodeMsg"), "ok", "Code file downloaded. Send this .txt file to the receiver; they can upload it in the Decoder.");
+  });
+
+  $("testDecodeBtn").addEventListener("click", function(){
+    $("codeInput").value = $("codeOutput").value;
+    updateInputCount();
+    switchTab("decode");
+    decodeNow();
+    window.scrollTo({top:0, behavior:"smooth"});
+  });
+
+  $("clearEncodeBtn").addEventListener("click", function(){
+    currentFile = null; currentDataUrl = "";
+    $("encodePreview").removeAttribute("src");
+    $("encodePreviewBox").classList.add("hidden");
+    $("encodeMeta").innerHTML = "";
+    setCode("");
+    hideMsg($("encodeMsg"));
+  });
+
+  /* ----- Module 2: Decode ----- */
+  function updateInputCount(){
+    var n = $("codeInput").value.length;
+    $("inputCount").textContent = n ? n.toLocaleString() + " characters pasted" : "";
+  }
+  $("codeInput").addEventListener("input", updateInputCount);
+  $("codeInput").addEventListener("paste", function(){
+    setTimeout(function(){ updateInputCount(); decodeNow(true); }, 50);
+  });
+
+  function decodeNow(silentIfEmpty){
+    var raw = $("codeInput").value;
+    if (!raw.trim()){
+      if (!silentIfEmpty) showMsg($("decodeMsg"), "err", "Please paste a code first.");
+      return;
+    }
+    hideMsg($("decodeMsg"));
+    var result;
+    try { result = normalizeCode(raw); }
+    catch (e){
+      $("decodePreviewBox").classList.add("hidden");
+      showMsg($("decodeMsg"), "err", e.message);
+      return;
+    }
+    var img = new Image();
+    img.onload = function(){
+      decoded = result;
+      $("decodePreview").src = result.dataUrl;
+      $("decodePreviewBox").classList.remove("hidden");
+      $("decodeMeta").innerHTML =
+        chip("Type", escapeHtml(result.mime)) +
+        chip("Size", formatBytes(base64ByteSize(result.base64))) +
+        chip("Dimensions", img.naturalWidth + " × " + img.naturalHeight);
+      showMsg($("decodeMsg"), "ok", "Decoded successfully. This is the hidden image.");
+    };
+    img.onerror = function(){
+      $("decodePreviewBox").classList.add("hidden");
+      showMsg($("decodeMsg"), "err",
+        "This code looks like Base64, but the image inside it is damaged or incomplete. " +
+        "Ask the sender to copy and send the full code again.");
+    };
+    img.src = result.dataUrl;
+  }
+  $("decodeBtn").addEventListener("click", function(){ decodeNow(false); });
+
+  $("pasteBtn").addEventListener("click", function(){
+    if (!navigator.clipboard || !navigator.clipboard.readText){
+      showMsg($("decodeMsg"), "warn", "This browser does not allow reading the clipboard. Please paste the code in the box above manually.");
+      $("codeInput").focus();
+      return;
+    }
+    navigator.clipboard.readText().then(function(text){
+      if (!text.trim()){
+        showMsg($("decodeMsg"), "warn", "Your clipboard is empty. Copy a code first, then try again.");
+        return;
+      }
+      $("codeInput").value = text;
+      updateInputCount();
+      decodeNow(false);
+    }, function(){
+      showMsg($("decodeMsg"), "warn", "Clipboard access was blocked. Please paste the code in the box above manually.");
+      $("codeInput").focus();
+    });
+  });
+
+  $("uploadCodeBtn").addEventListener("click", function(){ $("codeFileInput").click(); });
+  $("codeFileInput").addEventListener("change", function(e){
+    var f = e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      $("codeInput").value = String(reader.result || "");
+      updateInputCount();
+      decodeNow(false);
+    };
+    reader.onerror = function(){
+      showMsg($("decodeMsg"), "err", "Could not read that file. Please try again.");
+    };
+    reader.readAsText(f);
+  });
+
+  $("downloadImageBtn").addEventListener("click", function(){
+    if (!decoded) return;
+    var ext = MIME_EXT[decoded.mime] || "png";
+    var bin = atob(decoded.base64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    downloadBlob(new Blob([bytes], {type: decoded.mime}), "decoded-image." + ext);
+  });
+
+  $("openImageBtn").addEventListener("click", function(){
+    if (!decoded) return;
+    var bin = atob(decoded.base64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    var url = URL.createObjectURL(new Blob([bytes], {type: decoded.mime}));
+    window.open(url, "_blank");
+  });
+
+  $("clearDecodeBtn").addEventListener("click", function(){
+    decoded = null;
+    $("codeInput").value = "";
+    updateInputCount();
+    $("decodePreview").removeAttribute("src");
+    $("decodePreviewBox").classList.add("hidden");
+    $("decodeMeta").innerHTML = "";
+    hideMsg($("decodeMsg"));
+  });
+})();
+}
+</script>
+</body>
+</html>
